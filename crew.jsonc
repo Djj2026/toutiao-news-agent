@@ -1,0 +1,63 @@
+{
+  "name": "toutiao-news-agent",
+
+  // 这里列出 5 个 Agent，每个名字都必须能在 agents/ 里找到同名的 .jsonc 文件
+  "agents": ["agent_1", "agent_2", "agent_3", "agent_4", "agent_5"],
+
+  // 任务按顺序执行；context 写的是前面任务的 name，用来把上一步产出交给下一步
+  "tasks": [
+    {
+      "name": "research_task",
+      "description": "围绕 {topic} 做多轮搜索，覆盖事件本身、时间线、公开回应、相关作品。每条素材必须带标题、来源链接、一句话摘要。",
+      "expected_output": "一份中文素材清单，至少 8 条，每条含来源链接；未找到的信息明确标注。",
+      "agent": "agent_1",
+      "output_file": "output/01_素材.md",
+      "markdown": true
+    },
+    {
+      "name": "draft_task",
+      "description": "基于素材写成面向普通读者的头条风格中文文案，行文流畅自然。标题不超过 30 字且不夸张；导语 100 字内；正文 600-900 字，分 3-4 个小标题；结尾一个互动提问。只写能确信的事实，拿不准的内容直接不写。禁止出现「据…报道」「素材N」「未找到来源」「来源」等溯源或内部字样。",
+      "expected_output": "一篇完整、可直接阅读的中文文案初稿（Markdown），不含任何来源标注、括号编号、说明性按语。",
+      "agent": "agent_2",
+      "context": ["research_task"],
+      "output_file": "output/02_初稿.md",
+      "markdown": true
+    },
+    {
+      "name": "review_task",
+      "description": "核对初稿：删掉无依据的说法、夸大表述和不当内容，把生硬的罗列改成顺的中文。只输出修订后的完整稿件，不要输出问题清单、修改理由或任何来源说明。",
+      "expected_output": "一篇干净的修订后中文稿件，除标题、导语、正文、互动提问外无其他内容。",
+      "agent": "agent_3",
+      "context": ["research_task", "draft_task"],
+      "output_file": "output/03_审核稿.md",
+      "markdown": true
+    },
+    {
+      "name": "image_task",
+      "description": "从修订稿里挑 3 个最具体、最适合配图的实体或场景（优先真实人名、作品名、事件名，不要用「直播间」「评论区」这类抽象泛词），每组提炼一个简短搜索关键词，逐组调用配图工具。记录工具返回的本地图片相对路径和建议插入的段落位置。工具返回的图片标题只供你判断相关性，不要写进清单、更不要写进稿件。",
+      "expected_output": "一份配图清单：3 条，每条含关键词、本地图片相对路径、建议插入位置；不写图片来源、图注、版权提示。",
+      "agent": "agent_4",
+      "context": ["review_task"],
+      "output_file": "output/04_配图清单.md",
+      "markdown": true
+    },
+    {
+      "name": "final_task",
+      "description": "把修订稿整理成最终成稿，按配图清单在对应段落后插入 Markdown 图片引用；图片路径必须一字不差地照抄清单里的「本地图片相对路径」（含 .png / .jpg 后缀），不要自己编文件名。成稿只包含：标题、导语、正文、3 处配图引用、结尾互动提问。严禁出现「信息来源」「配图出处」「图源」「示意图」「编者按」「说明：」「发布前」「未找到」以及图片标题等任何字样，也不要在图片下方加图注。",
+      "expected_output": "一篇可直接复制发布的中文 Markdown 成稿：标题 + 导语 + 正文 + 3 处配图引用 + 互动提问，通篇没有任何来源、出处、图注或免责说明。",
+      "agent": "agent_5",
+      "context": ["review_task", "image_task"],
+      "output_file": "output/toutiao_final.md",
+      "markdown": true
+    }
+  ],
+
+  "process": "sequential",
+  "verbose": true,
+  "memory": false,
+
+  // 留空 = 运行时终端会问你输入主题（出现「 topic > 」时把题目敲进去回车）
+  // 也可以写死一行，例如："topic": "周杰伦新专辑发布"
+  // 还可以命令行直接给：crewai run --inputs '{"topic":"周杰伦新专辑发布"}'
+  "inputs": {}
+}

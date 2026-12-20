@@ -1,0 +1,18 @@
+# 本地密钥：任何 .env 变体都不上传，只放行示例模板
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# 本地运行环境
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# 运行时产物：成稿、配图、预览页、历史归档
+output/
+runs/
+report.md
+.crewai/
